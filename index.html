@@ -1557,7 +1557,8 @@ function safeStore(key, str){
   return false;
 }
 
-const DEFAULT_API_BASE = 'https://fanfan-web-qpznnriewb.cn-hangzhou.fcapp.run';
+const LEGACY_API_BASE = 'https://fanfan-web-qpznnriewb.cn-hangzhou.fcapp.run';
+const DEFAULT_API_BASE = 'http://localhost:8081';
 
 const PROVIDERS = {
   deepseek:{
@@ -1584,7 +1585,7 @@ const DEFAULT_AMAP_KEY = '80103a929a6ae30846c107baaf7b55db';
 
 const DEFAULT_KEY = 'sk-a2db95512d7c4990a5c41b3f340c9e8a';
 
-const GUEST_LLM_LOCK = true;
+const GUEST_LLM_LOCK = false;
 
 
 const state = {
@@ -1612,7 +1613,8 @@ const state = {
   settings:{ v:SETTINGS_VERSION, enabled:'on', provider:'deepseek', model:'deepseek-chat', base:PROVIDERS.deepseek.base, key:DEFAULT_KEY,
              online:'on', amapKey: DEFAULT_AMAP_KEY,
              agent:'agent',
-             apiBase: DEFAULT_API_BASE, useServerLlm:'auto', useServerAmap:'auto' },
+             apiBase: DEFAULT_API_BASE, useServerLlm:'auto', useServerAmap:'auto',
+             localBackendMigratedV1:false },
   identity:{ type:'guest' },
   server:{ amapOk:null, amapReason:'', llmTools:null, checkedAt:0, note:'' },
   _allergySaved:[],
@@ -1664,6 +1666,21 @@ function loadStore(){
       if(!String(state.settings.amapKey || '').trim() && DEFAULT_AMAP_KEY) state.settings.amapKey = DEFAULT_AMAP_KEY;
     }
   }catch(e){  }
+  const currentApiBase = String(state.settings.apiBase || '').trim().replace(/\/+$/, '');
+  if(currentApiBase === LEGACY_API_BASE){
+    state.identity = { type:'guest' };
+    try{ localStorage.removeItem(LS_TOKEN); }catch(e){}
+    try{ localStorage.removeItem(LS_IDENTITY); }catch(e){}
+  }
+  if(!state.settings.localBackendMigratedV1){
+    if(!currentApiBase || currentApiBase === LEGACY_API_BASE){
+      state.settings.apiBase = DEFAULT_API_BASE;
+      state.settings.useServerLlm = 'auto';
+      state.settings.useServerAmap = 'auto';
+    }
+    state.settings.localBackendMigratedV1 = true;
+    safeStore(LS_SETTINGS, JSON.stringify(state.settings));
+  }
 }
 function saveProfile(){
   safeStore(LS_PROFILE, JSON.stringify(state.profile));
@@ -1690,7 +1707,7 @@ function loadIdentity(){
 async function apiCall(path, opts){
   const o = opts || {};
   const base = apiBase();
-  if(!base) throw new Error('还没配置后端地址');
+  if(!base) throw new Error('当前是纯本机模式；如需登录同步，请在设置中填写可用后端地址');
   const headers = Object.assign({ 'Content-Type':'application/json' }, o.headers || {});
   const t = getToken();
   if(t) headers.Authorization = 'Bearer ' + t;
