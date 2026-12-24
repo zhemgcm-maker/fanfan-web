@@ -1,0 +1,21 @@
+{
+  "name": "fanfan-eat-backend",
+  "version": "1.0.0",
+  "description": "今天吃啥·智能体 的后端：真实账号 / 数据同步 / 大模型代理",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.23.0",
+    "serverless-http": "^3.2.0"
+  }
+}
